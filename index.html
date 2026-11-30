@@ -145,6 +145,9 @@ section{min-width:0}
 .row{display:grid; grid-template-columns:78px minmax(0,1fr) auto; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--line)}
 .row:last-child{border-bottom:1px solid var(--line)}
 .when{display:flex; align-items:baseline; gap:8px}
+.when .wd i{font-style:normal}
+.when .wd .wl{display:none}
+@media (min-width:700px){ .when .wd{width:92px !important} .when .wd .ws{display:none} .when .wd .wl{display:inline} .row{grid-template-columns:140px minmax(0,1fr) auto} .reqrow{grid-template-columns:140px minmax(0,1fr)} }
 .when .wd{width:34px; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
 .when .dn{font:600 26px/1 var(--display)}
 .pill{
@@ -724,10 +727,10 @@ const V=(function(){
     for(let i=0;i<7;i++){
       const key=addDays(start,i); if(key>last()) break;
       const e=V.entry(key,worker), li=document.createElement('li'); li.className='row';
-      const wd=key===n.date?t('today'):dfmt(key,{weekday:'short'});
+      const wd=key===n.date?esc(t('today')):'<i class="ws">'+esc(dfmt(key,{weekday:'short'}))+'</i><i class="wl">'+esc(dfmt(key,{weekday:'long'}))+'</i>';
       const mid='<span class="pill '+kindClass(e)+'">'+(e.kind==='shift'?range(e):esc(labelOf(e)))+'</span>';
       const right=e.kind==='shift'?hoursOf(e)+' '+t('hUnit'):'';
-      li.innerHTML='<div class="when"><span class="wd">'+esc(wd)+'</span><span class="dn">'+(+key.slice(8))+'</span></div><div>'+mid+'</div><span class="dur">'+right+'</span>';
+      li.innerHTML='<div class="when"><span class="wd">'+wd+'</span><span class="dn">'+(+key.slice(8))+'</span></div><div>'+mid+'</div><span class="dur">'+right+'</span>';
       ul.appendChild(li);
     }
     $('weekBlock').hidden=false;
@@ -934,7 +937,7 @@ const V=(function(){
     w.days.forEach(d=>{
       const row=document.createElement('div'); row.className='reqrow';
       const when=document.createElement('div'); when.className='when';
-      const wd=document.createElement('span'); wd.className='wd'; wd.textContent=dfmt(d,{weekday:'short'});
+      const wd=document.createElement('span'); wd.className='wd'; wd.innerHTML='<i class="ws">'+esc(dfmt(d,{weekday:'short'}))+'</i><i class="wl">'+esc(dfmt(d,{weekday:'long'}))+'</i>';
       const dn=document.createElement('span'); dn.className='dn'; dn.textContent=+d.slice(8);
       when.appendChild(wd); when.appendChild(dn);
       const sel=document.createElement('select'); sel.setAttribute('aria-label',dfmt(d,{weekday:'long',day:'numeric',month:'long'}));
