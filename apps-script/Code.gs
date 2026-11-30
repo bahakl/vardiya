@@ -273,6 +273,10 @@ function applyRoster_(req) {
       sh.getRange(row, 3, 1, 9).setValues([parsed[d]]); written++;
     });
     SpreadsheetApp.flush();
+    // the picture overwrites app-side edits (manager grid, swaps) for these dates
+    const ov = dbGet_('patron/overlay');
+    dbSet_('backup/overlay', ov || {});
+    if (ov && ov.rows) { let ch = false; dates.forEach(function (d) { if (d in ov.rows) { delete ov.rows[d]; ch = true; } }); if (ch) dbSet_('patron/overlay', ov); }
   } finally { lock.releaseLock(); }
   const n = syncRoster_();
   return { ok: true, written: dates.length, days: n };
@@ -287,6 +291,7 @@ function undoRoster_(req) {
     sh.getDataRange().clearContent();
     sh.getRange(1, 1, v.length, v[0].length).setValues(v);
     SpreadsheetApp.flush();
+    const ob = dbGet_('backup/overlay'); if (ob) dbSet_('patron/overlay', ob);
   } finally { lock.releaseLock(); }
   syncRoster_();
   return { ok: true };
