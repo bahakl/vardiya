@@ -161,6 +161,11 @@ section{min-width:0}
 .cal-head{display:flex; justify-content:space-between; align-items:center; gap:8px}
 .monthnav{display:flex; align-items:center; gap:6px}
 .monthnav .chip{min-width:40px; padding:0}
+#patBlock.ro > *:not(.pat-head):not(.cal-head):not(.pg-wrap):not(#patHint){display:none}
+#patBlock.ro #patLock, #patBlock.ro #patLang{display:none}
+.pg span.pc.ro{display:flex; align-items:center; justify-content:center; min-width:62px; height:36px; border-radius:8px; font-size:12px; font-weight:700; white-space:nowrap}
+.pg.pm span.pc.ro{min-width:40px; height:30px; font-size:10px}
+.pg tr.me th.nm{color:var(--accent)} .pg tr.me td{box-shadow:inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent)}
 .pmode{display:inline-flex; gap:4px; margin-right:8px}
 .pmode .chip{min-width:64px; padding:0 10px}
 .pmode .chip.on{background:var(--accent); color:#fff; border-color:var(--accent)}
@@ -307,6 +312,7 @@ table.pg{border-collapse:separate; border-spacing:2px; width:100%; min-width:560
       <div class="who"><span class="eyebrow">Çalışma saatleri</span><h1 id="who"></h1></div>
       <div class="tools">
         <button type="button" class="chip" id="langBtn" hidden></button>
+        <button type="button" class="chip" id="teamBtn" data-i18n="teamOpen"></button>
         <button type="button" class="chip" id="changeBtn" data-i18n="change"></button>
         <button type="button" class="chip" id="patBtn" data-i18n="patOpen" hidden></button>
       </div>
@@ -411,7 +417,7 @@ table.pg{border-collapse:separate; border-spacing:2px; width:100%; min-width:560
         <button type="button" class="chip" id="patNext" aria-label="Next week">›</button>
       </div>
     </div>
-    <p class="hint" data-i18n="patGridHint"></p>
+    <p class="hint" id="patHint" data-i18n="patGridHint"></p>
     <div class="pg-wrap"><table class="pg" id="patTable"></table></div>
     <p class="pat-msg" id="patMsg" role="status"></p>
     <h2 id="patReqTitle"></h2>
@@ -586,7 +592,7 @@ const V=(function(){
       pmWeek:'Week', pmMonth:'Month', rowMore:'Whole week…', rowAll:'Week: {x}', rowCopy:'Same as last week', rowClear:'Clear week',
       mgrTitle:'Manager access', mgrHint:'Enter the manager login code.', mgrUnlock:'Unlock', mgrCancel:'Cancel', mgrBad:'This is not a manager code.', mgrWait:'The list is still loading. Try again in a moment.', mgrNoHash:'This browser cannot check the number.',
       depTitle:'Deputy managers', depHint:'While you are away, appoint a worker to manage. Enter their phone number without +90 and the last day.', depAdd:'Appoint', depNone:'No deputies.', depRemove:'Remove', depEnded:'ended', depUntil:'until {d}', depBadPhone:'Enter a full phone number (10 digits, without +90).', depBadDate:'Pick the last day.', patLock:'Log out',
-      patOpen:'Manager', patTitle:'Manager', patBack:'Back', patGrid:'Roster', patGridHint:'Tap a cell to change that worker’s shift. Changes are saved at once and everyone sees them.',
+      teamOpen:'Roster', teamTitle:'Roster', teamHint:'View only. Your row is highlighted.', patOpen:'Manager', patTitle:'Manager', patBack:'Back', patGrid:'Roster', patGridHint:'Tap a cell to change that worker’s shift. Changes are saved at once and everyone sees them.',
       patReqTitle:'Requests for {a} – {b}', patReqHint:'Approve puts the requested shifts into the roster. Reject leaves the roster as it is.', patNoReq:'No requests yet for this week.',
       patApprove:'Approve', patReject:'Reject', patAll:'Approve all waiting ({n})', stPending:'Waiting', stApproved:'Approved', stRejected:'Rejected', stUpdated:'Changed since', patSaved:'Saved.', patErr:'Could not save. Manager needs edit access.',
       stYours:'Your request: {s}',
@@ -631,7 +637,7 @@ const V=(function(){
       pmWeek:'Hafta', pmMonth:'Ay', rowMore:'Tüm hafta…', rowAll:'Hafta: {x}', rowCopy:'Geçen haftayla aynı', rowClear:'Haftayı temizle',
       mgrTitle:'Manager girişi', mgrHint:'Yönetici giriş kodunu yaz.', mgrUnlock:'Aç', mgrCancel:'Vazgeç', mgrBad:'Bu kod yönetici kodu değil.', mgrWait:'Liste hâlâ yükleniyor. Biraz sonra tekrar dene.', mgrNoHash:'Bu tarayıcı numarayı kontrol edemiyor.',
       depTitle:'Vekil yöneticiler', depHint:'Yokken yönetmesi için bir çalışanı görevlendir. Telefon numarasını +90 olmadan ve son günü yaz.', depAdd:'Görevlendir', depNone:'Vekil yok.', depRemove:'Kaldır', depEnded:'bitti', depUntil:'{d} tarihine kadar', depBadPhone:'Telefon numarasını tam yaz (10 hane, +90 olmadan).', depBadDate:'Son günü seç.', patLock:'Çıkış yap',
-      patOpen:'Manager', patTitle:'Manager', patBack:'Geri', patGrid:'Çizelge', patGridHint:'Bir hücreye dokunup o kişinin çalışma saatini değiştir. Değişiklik hemen kaydedilir, herkes görür.',
+      teamOpen:'Çizelge', teamTitle:'Çizelge', teamHint:'Sadece görüntüleme. Senin satırın vurgulu.', patOpen:'Manager', patTitle:'Manager', patBack:'Geri', patGrid:'Çizelge', patGridHint:'Bir hücreye dokunup o kişinin çalışma saatini değiştir. Değişiklik hemen kaydedilir, herkes görür.',
       patReqTitle:'{a} – {b} istekleri', patReqHint:'Onayla: istenen çalışma saatleri çizelgeye yazılır. Reddet: çizelge aynı kalır.', patNoReq:'Bu hafta için henüz istek yok.',
       patApprove:'Onayla', patReject:'Reddet', patAll:'Bekleyenlerin hepsini onayla ({n})', stPending:'Bekliyor', stApproved:'Onaylandı', stRejected:'Reddedildi', stUpdated:'Sonra değişti', patSaved:'Kaydedildi.', patErr:'Kaydedilemedi. Manager ekranı için düzenleme yetkisi gerekir.',
       stYours:'İsteğin: {s}',
@@ -1103,10 +1109,10 @@ const V=(function(){
   }
 
   /* ---------- boss (patron) view ---------- */
-  let PAT=false, patOver=null, patStat=null, patWeek=null;
+  let PAT=false, PRO=false, patOver=null, patStat=null, patWeek=null;
   const patMQ=window.matchMedia('(min-width:1100px)'), patWide=()=>patMQ.matches;
   let patMon=null, patPM=(()=>{ try{ return localStorage.getItem('vardiya-pm')||'week'; }catch(e){ return 'week'; } })();
-  const patMonthly=()=>patWide()&&patPM==='month';
+  const patMonthly=()=>(patWide()||PRO)&&patPM==='month';
   patMQ.addEventListener&&patMQ.addEventListener('change',()=>{ if(PAT) renderPat(); });
   const COL={s0:1,s1:2,s2:3,s3:4,s4:5,s5:6,off:7,ann:8,sick:9};
   const PCODES=['','s0','s1','s2','s3','s4','s5','off','ann','sick'];
@@ -1179,11 +1185,13 @@ const V=(function(){
     show('patron'); $('patBlock').hidden=false;
     $('patLang').textContent=LANG==='en'?'TR':'EN';
     renderStaticLite();
+    $('patBlock').classList.toggle('ro',PRO);
+    if(PRO){ document.querySelector('#patBlock .pat-head h1').textContent=t('teamTitle'); $("patHint").textContent=t('teamHint'); }
     const lo=mondayOf(first()), hi=mondayOf(last());
     if(!patWeek) patWeek=mondayOf(nowIst().date);
     if(patWeek<lo) patWeek=lo; if(patWeek>hi) patWeek=hi;
     const MM=patMonthly(), today=nowIst().date;
-    $('patMode').hidden=!patWide(); document.querySelectorAll('#patMode .chip').forEach(b=>b.classList.toggle('on',b.dataset.pm===(MM?'month':'week')));
+    $('patMode').hidden=!(patWide()||PRO); document.querySelectorAll('#patMode .chip').forEach(b=>b.classList.toggle('on',b.dataset.pm===(MM?'month':'week')));
     let days;
     if(MM){
       const ms=months(); if(!patMon) patMon=(patWeek>today?patWeek:today).slice(0,7);
@@ -1214,9 +1222,10 @@ const V=(function(){
         [['copy',t('rowCopy')],['clear',t('rowClear')]].forEach(a=>{ const o=document.createElement('option'); o.value=wi+':'+a[0]; o.textContent=a[1]; g.appendChild(o); });
       });
       rw.addEventListener('change',()=>{ const v=rw.value; rw.value=''; if(!v) return; const [wi,m]=v.split(':'); patRowSet(name,days.slice(+wi*7,+wi*7+7),m); });
-      if(!MM) th.appendChild(rw); tr.appendChild(th);
+      if(!MM&&!PRO) th.appendChild(rw); if(PRO&&name===worker) tr.className='me'; tr.appendChild(th);
       days.forEach((d,i)=>{
         const c=codeOf(V.entry(d,name)), td=document.createElement('td'), sl=document.createElement('select'); if(sep(d,i)) td.className='wk2';
+        if(PRO){ const sp=document.createElement('span'); sp.className='pc ro '+codeClass(c); sp.title=name+' · '+dfmt(d,{weekday:'long',day:'numeric',month:'long'})+' · '+codeFull(c); sp.textContent=MM&&/^s\d$/.test(c)?SHIFT_LBL[+c[1]]:codeShort(c); td.appendChild(sp); tr.appendChild(td); return; }
         sl.className='pc '+codeClass(c); sl.title=name+' · '+dfmt(d,{weekday:'long',day:'numeric',month:'long'});
         PCODES.forEach(x=>{ const o=document.createElement('option'); o.value=x; o.textContent=MM&&/^s\d$/.test(x)?SHIFT_LBL[+x[1]]:codeShort(x); o.title=codeFull(x); sl.appendChild(o); });
         sl.value=c;
@@ -1225,7 +1234,7 @@ const V=(function(){
       });
       tb.appendChild(tr);
     });
-    renderPatReqs(); renderDeps();
+    if(!PRO){ renderPatReqs(); renderDeps(); }
   }
   function renderStaticLite(){
     document.querySelectorAll('#patBlock [data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});
@@ -1369,7 +1378,7 @@ const V=(function(){
   }
   function ensureSwapSub(){
     if(swSub||!DBR) return; swSub=true;
-    DBR.collection('swaps').onSnapshot(sn=>{ swaps=sn.docs.map(d=>d.data()||{}).filter(x=>x.id); renderSwaps(); if(PAT) renderPatSwaps(); },()=>{ swSub=false; });
+    DBR.collection('swaps').onSnapshot(sn=>{ swaps=sn.docs.map(d=>d.data()||{}).filter(x=>x.id); renderSwaps(); if(PAT&&!PRO) renderPatSwaps(); },()=>{ swSub=false; });
   }
   function patDecide(names,approve){
     const wk=nextWeek(), list=patList(wk).filter(e=>names.includes(e.worker)), patch={}, items={}, at=new Date().toISOString();
@@ -1385,9 +1394,9 @@ const V=(function(){
   const mgrOk=()=>!!(ME&&ME.r==='manager');
   function ensureReqSub(){
     if(reqSub||!DBR||!mgrOk()) return; reqSub=true;
-    DBR.collection('requests').onSnapshot(sn=>{ allReq=sn.docs.map(d=>d.data()||{}); renderAdm(); if(PAT) renderPatReqs(); },()=>{ reqSub=false; });
+    DBR.collection('requests').onSnapshot(sn=>{ allReq=sn.docs.map(d=>d.data()||{}); renderAdm(); if(PAT&&!PRO) renderPatReqs(); },()=>{ reqSub=false; });
   }
-  function mgrChanged(){ ensureReqSub(); if(PAT&&!mgrOk()) closePat(); }
+  function mgrChanged(){ ensureReqSub(); if(PAT&&!PRO&&!mgrOk()) closePat(); }
   function openGate(){
     show($('app').hidden?'picker':'app'); $('mgrGate').hidden=false; $('mgrMsg').textContent=''; $('mgrPhone').value='';
     renderStaticLite2(); $('mgrPhone').focus(); window.scrollTo(0,0);
@@ -1515,14 +1524,15 @@ const V=(function(){
     patDeps={items}; renderDeps();
     try{ await DBR.doc('patron/deputies').set(patDeps); }catch(e){}
   }
-  function openPat(){ PAT=true; patWeek=null; renderPat(); window.scrollTo(0,0); }
-  function closePat(){ PAT=false; document.querySelector('.wrap').classList.remove('pat'); $('patBlock').hidden=true; renderApp(); window.scrollTo(0,0); }
+  function openPat(){ PAT=true; PRO=false; patWeek=null; renderPat(); window.scrollTo(0,0); }
+  function openTeam(){ PAT=true; PRO=true; patWeek=null; renderPat(); window.scrollTo(0,0); }
+  function closePat(){ PAT=false; PRO=false; $('patBlock').classList.remove('ro'); document.querySelector('.wrap').classList.remove('pat'); $('patBlock').hidden=true; renderApp(); window.scrollTo(0,0); }
   async function initCaps(){
     DBR=makeDb();
     DBR.doc('roster/current').onSnapshot(s=>{cur=s.exists?s.data():null; applyRoster();});
     DBR.doc('patron/overlay').onSnapshot(s=>{patOver=s.exists?s.data():null; applyRoster();});
     ensureSwapSub();
-    DBR.doc('patron/status').onSnapshot(s=>{patStat=s.exists?s.data():null; if(PAT) renderPatReqs(); else renderReq();});
+    DBR.doc('patron/status').onSnapshot(s=>{patStat=s.exists?s.data():null; if(PAT&&!PRO) renderPatReqs(); else renderReq();});
     setUid();
     if(!TOKEN) wLoaded=true;
     renderStatic();
@@ -1566,6 +1576,7 @@ const V=(function(){
   $('patNext').addEventListener('click',()=>{ if(patMonthly()) monStep(1); else patWeek=addDays(patWeek,7); renderPat(); });
   $('patAll').addEventListener('click',()=>{ const wk=nextWeek(); patDecide(patList(wk).filter(e=>{const s=patState(e); return s==='pending'||s==='updated';}).map(e=>e.worker),true); });
   $('patReqs').addEventListener('click',ev=>{ const b=ev.target.closest('button[data-act]'); if(!b||b.disabled) return; patDecide([b.dataset.w],b.dataset.act==='ok'); });
+  $('teamBtn').addEventListener('click',openTeam);
   $('changeBtn').addEventListener('click',()=>{ show('picker'); renderPicker(); window.scrollTo(0,0); });
   $('langBtn').addEventListener('click',()=>{ LANG=LANG==='en'?'tr':'en'; store.set('vardiya-lang',LANG); renderApp(); });
   $('prevM').addEventListener('click',()=>gotoMonth(-1));
