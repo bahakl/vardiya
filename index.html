@@ -765,7 +765,7 @@ const V=(function(){
       const e=V.entry(key,worker), b=document.createElement('button');
       b.type='button'; b.dataset.date=key;
       b.className='cell '+kindClass(e)+(key<n.date?' past':'')+(key===n.date?' today':'')+(key===sel?' sel':'');
-      const ic=e.kind==='shift'?ICO[e.i]:e.kind==='off'?'💤':e.kind==='annual'?'🏖️':e.kind==='sick'?'🤒':'';
+      const ic=e.kind==='shift'?ICO[e.i]:e.kind==='off'?'İzin':e.kind==='annual'?'Yİ':e.kind==='sick'?'🤒':'';
       b.innerHTML='<span class="num"><b>'+(+key.slice(8))+'</b>'+(ic?'<i class="ic" aria-hidden="true">'+ic+'</i>':'')+'</span><span class="lab">'+esc(shortLabel(e))+'</span>';
       b.setAttribute('aria-label',dfmt(key,{weekday:'long',day:'numeric',month:'long'})+', '+(e.kind==='shift'?range(e):labelOf(e)));
       b.setAttribute('aria-pressed',key===sel?'true':'false');
@@ -892,7 +892,7 @@ const V=(function(){
     return {start:s, days:[0,1,2,3,4,5,6].map(i=>addDays(s,i))};
   }
   function choiceLabel(c){
-    if(c==='off') return '💤 '+t('dayOff');
+    if(c==='off') return t('dayOff');
     const i=+String(c).slice(1); return (ICO[i]||'')+' '+(SHIFT_LBL[i]||c);
   }
   const validChoice=c=>c==='off'||/^s[0-5]$/.test(c);
@@ -949,7 +949,7 @@ const V=(function(){
       const sel=document.createElement('select'); sel.setAttribute('aria-label',dfmt(d,{weekday:'long',day:'numeric',month:'long'}));
       if(annualOn(d)){
         delete draft[d];
-        const oa=document.createElement('option'); oa.value=''; oa.textContent='🏖️ '+t('annual'); sel.appendChild(oa);
+        const oa=document.createElement('option'); oa.value=''; oa.textContent=t('annual'); sel.appendChild(oa);
         sel.disabled=true; sel.className='set';
         row.appendChild(when); row.appendChild(sel); box.appendChild(row); return;
       }
@@ -1117,8 +1117,8 @@ const V=(function(){
   const COL={s0:1,s1:2,s2:3,s3:4,s4:5,s5:6,off:7,ann:8,sick:9};
   const PCODES=['','s0','s1','s2','s3','s4','s5','off','ann','sick'];
   const codeOf=e=>e.kind==='shift'?'s'+e.i:e.kind==='off'?'off':e.kind==='annual'?'ann':e.kind==='sick'?'sick':'';
-  const codeShort=c=>c===''?'·':c==='off'?'💤':c==='ann'?'🏖️':c==='sick'?'🤒':ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
-  const codeFull=c=>c===''?t('reqNone'):c==='off'?'💤 '+t('dayOff'):c==='ann'?'🏖️ '+t('annual'):c==='sick'?'🤒 '+t('sick'):ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
+  const codeShort=c=>c===''?'·':c==='off'?'İzin':c==='ann'?'Yİ':c==='sick'?'🤒':ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
+  const codeFull=c=>c===''?t('reqNone'):c==='off'?t('dayOff'):c==='ann'?'Yİ · '+t('annual'):c==='sick'?'🤒 '+t('sick'):ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
   const codeClass=c=>c===''?'kNone':c==='off'?'kOff':c==='ann'?'kAnn':c==='sick'?'kSick':'k'+c[1];
   const mondayOf=d=>addDays(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
   const wslug=n=>slug(n).replace(/[^a-z0-9]/g,'');
