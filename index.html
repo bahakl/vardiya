@@ -19,6 +19,7 @@
   --s5-bg:#FFC4C4; --s5-fg:#4A0D0D;
   --ann-bg:#E5CCF5; --ann-fg:#35154E;
   --sick-bg:#FFD9A8; --sick-fg:#4A2A00;
+  --tak-bg:#BFECE6; --tak-fg:#053A35;
   --off-bg:#E4EAE3; --off-fg:#5A675D;
   --b1:#EEF3F0; --b2:#EFF1F6; --b3:#F3F0F6; --b4:#F5F2EA; --b5:#EAF2F3; --b6:#F2EEEE;
   --r:10px; --rs:8px;
@@ -34,7 +35,7 @@
     --s4-bg:#245B2B; --s4-fg:#DFF7DA;
     --s5-bg:#7C2D3C; --s5-fg:#FFE3E3;
     --ann-bg:#4B2A66; --ann-fg:#F0DBFF;
-    --sick-bg:#6B4310; --sick-fg:#FFE4C2;
+    --sick-bg:#6B4310; --sick-fg:#FFE4C2; --tak-bg:#155E57; --tak-fg:#D6F7F2;
     --off-bg:#1D2820; --off-fg:#9AA89E;
     --b1:#121B16; --b2:#121820; --b3:#171320; --b4:#1B1912; --b5:#101D1D; --b6:#1D1415;
     color-scheme:dark;
@@ -50,7 +51,7 @@
   --s4-bg:#245B2B; --s4-fg:#DFF7DA;
   --s5-bg:#7C2D3C; --s5-fg:#FFE3E3;
   --ann-bg:#4B2A66; --ann-fg:#F0DBFF;
-  --sick-bg:#6B4310; --sick-fg:#FFE4C2;
+  --sick-bg:#6B4310; --sick-fg:#FFE4C2; --tak-bg:#155E57; --tak-fg:#D6F7F2;
   --off-bg:#1D2820; --off-fg:#9AA89E;
   --b1:#121B16; --b2:#121820; --b3:#171320; --b4:#1B1912; --b5:#101D1D; --b6:#1D1415;
   color-scheme:dark;
@@ -111,6 +112,7 @@ section{min-width:0}
 .k5{background:var(--s5-bg); color:var(--s5-fg)}
 .kAnn{background:var(--ann-bg); color:var(--ann-fg)}
 .kSick{background:var(--sick-bg); color:var(--sick-fg)}
+.kTak{background:var(--tak-bg); color:var(--tak-fg)}
 .kOff{background:var(--off-bg); color:var(--off-fg)}
 .kNone,.kNode{background:var(--surface); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line)}
 
@@ -154,7 +156,7 @@ section{min-width:0}
   display:inline-flex; align-items:center; justify-content:center; min-width:136px; min-height:34px; padding:0 12px; border-radius:var(--rs);
   font:600 20px/1 var(--display); letter-spacing:.01em; font-variant-numeric:tabular-nums; white-space:nowrap;
 }
-.pill.kOff,.pill.kNone,.pill.kNode,.pill.kAnn,.pill.kSick{font:600 14px/1 var(--body); letter-spacing:0}
+.pill.kOff,.pill.kNone,.pill.kNode,.pill.kAnn,.pill.kSick,.pill.kTak{font:600 14px/1 var(--body); letter-spacing:0}
 .dur{font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
 
 /* calendar */
@@ -560,7 +562,7 @@ const V=(function(){
     en:{
       pickTitle:'Select your name', pickSub:'You will only see your own shifts.', back:'Back', change:'Change',
       today:'Today', inProgress:'In progress · ends in {t}', startsIn:'Starts in {t}', finished:'Done for today',
-      next:'Next shift', dayOff:'Day off', annual:'Annual leave', sick:'Sick leave', none:'Not on the roster',
+      next:'Next shift', dayOff:'Day off', takas:'Swap day', annual:'Annual leave', sick:'Sick leave', none:'Not on the roster',
       nodata:'No roster for this day', nodataBig:'No roster', weekTitle:'Next 7 days', calTitle:'Calendar',
       shifts:'Shifts', hours:'Hours', daysOff:'Days off', leave:'Leave / sick',
       teamTitle:'Working this day', teamOff:'Off',
@@ -605,7 +607,7 @@ const V=(function(){
     tr:{
       pickTitle:'Adını seç', pickSub:'Sadece kendi çalışma saatlerini görürsün.', back:'Geri', change:'Montajcılar',
       today:'Bugün', inProgress:'Devam ediyor · {t} sonra biter', startsIn:'{t} sonra başlıyor', finished:'Bugünlük bitti',
-      next:'Sonraki çalışma saati', dayOff:'İzin', annual:'Yıllık izin', sick:'Rapor', none:'Çizelgede yok',
+      next:'Sonraki çalışma saati', dayOff:'İzin', takas:'Takas', annual:'Yıllık izin', sick:'Rapor', none:'Çizelgede yok',
       nodata:'Bu gün için çizelge yok', nodataBig:'Çizelge yok', weekTitle:'Önümüzdeki 7 gün', calTitle:'Takvim',
       shifts:'Çalışma', hours:'Saat', daysOff:'İzin günü', leave:'Yıllık / rapor',
       teamTitle:'O gün çalışanlar', teamOff:'İzinli',
@@ -683,8 +685,9 @@ const V=(function(){
     return {date:g('year')+'-'+g('month')+'-'+g('day'), min:(+g('hour'))*60+(+g('minute'))};
   }
   const fmtTs=iso=>{try{return new Intl.DateTimeFormat(loc(),{timeZone:TZ,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(iso));}catch(e){return '';}};
-  const kindClass=e=>e.kind==='shift'?'k'+e.i:e.kind==='annual'?'kAnn':e.kind==='sick'?'kSick':e.kind==='off'?'kOff':e.kind==='none'?'kNone':'kNode';
-  const labelOf=e=>e.kind==='off'?t('dayOff'):e.kind==='annual'?t('annual'):e.kind==='sick'?t('sick'):e.kind==='none'?t('none'):t('nodata');
+  const isTak=e=>e.kind==='off'&&(e.tags||[]).includes('T');
+  const kindClass=e=>isTak(e)?'kTak':e.kind==='shift'?'k'+e.i:e.kind==='annual'?'kAnn':e.kind==='sick'?'kSick':e.kind==='off'?'kOff':e.kind==='none'?'kNone':'kNode';
+  const labelOf=e=>isTak(e)?t('takas'):e.kind==='off'?t('dayOff'):e.kind==='annual'?t('annual'):e.kind==='sick'?t('sick'):e.kind==='none'?t('none'):t('nodata');
   const shortLabel=e=>e.kind==='shift'?short(e):e.kind==='off'?t('offShort'):e.kind==='annual'?t('annShort'):e.kind==='sick'?t('sickShort'):'';
   const slug=n=>n.replace(/İ/g,'i').toLowerCase().replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c');
   let SLUG={};
@@ -765,7 +768,7 @@ const V=(function(){
       const e=V.entry(key,worker), b=document.createElement('button');
       b.type='button'; b.dataset.date=key;
       b.className='cell '+kindClass(e)+(key<n.date?' past':'')+(key===n.date?' today':'')+(key===sel?' sel':'');
-      const ic=e.kind==='shift'?ICO[e.i]:e.kind==='off'?'İzin':e.kind==='annual'?'Yİ':e.kind==='sick'?'🤒':'';
+      const ic=e.kind==='shift'?ICO[e.i]:isTak(e)?'Takas':e.kind==='off'?'İzin':e.kind==='annual'?'Yİ':e.kind==='sick'?'Rapor':'';
       b.innerHTML='<span class="num"><b>'+(+key.slice(8))+'</b>'+(ic?'<i class="ic" aria-hidden="true">'+ic+'</i>':'')+'</span><span class="lab">'+esc(shortLabel(e))+'</span>';
       b.setAttribute('aria-label',dfmt(key,{weekday:'long',day:'numeric',month:'long'})+', '+(e.kind==='shift'?range(e):labelOf(e)));
       b.setAttribute('aria-pressed',key===sel?'true':'false');
@@ -1114,12 +1117,12 @@ const V=(function(){
   let patMon=null, patPM=(()=>{ try{ return localStorage.getItem('vardiya-pm')||'week'; }catch(e){ return 'week'; } })();
   const patMonthly=()=>(patWide()||PRO)&&patPM==='month';
   patMQ.addEventListener&&patMQ.addEventListener('change',()=>{ if(PAT) renderPat(); });
-  const COL={s0:1,s1:2,s2:3,s3:4,s4:5,s5:6,off:7,ann:8,sick:9};
-  const PCODES=['','s0','s1','s2','s3','s4','s5','off','ann','sick'];
-  const codeOf=e=>e.kind==='shift'?'s'+e.i:e.kind==='off'?'off':e.kind==='annual'?'ann':e.kind==='sick'?'sick':'';
-  const codeShort=c=>c===''?'·':c==='off'?'İzin':c==='ann'?'Yİ':c==='sick'?'🤒':ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
-  const codeFull=c=>c===''?t('reqNone'):c==='off'?t('dayOff'):c==='ann'?'Yİ · '+t('annual'):c==='sick'?'🤒 '+t('sick'):ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
-  const codeClass=c=>c===''?'kNone':c==='off'?'kOff':c==='ann'?'kAnn':c==='sick'?'kSick':'k'+c[1];
+  const COL={s0:1,s1:2,s2:3,s3:4,s4:5,s5:6,off:7,tak:7,ann:8,sick:9};
+  const PCODES=['','s0','s1','s2','s3','s4','s5','off','tak','ann','sick'];
+  const codeOf=e=>e.kind==='shift'?'s'+e.i:isTak(e)?'tak':e.kind==='off'?'off':e.kind==='annual'?'ann':e.kind==='sick'?'sick':'';
+  const codeShort=c=>c===''?'·':c==='off'?'İzin':c==='tak'?'Takas':c==='ann'?'Yİ':c==='sick'?'Rapor':ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
+  const codeFull=c=>c===''?t('reqNone'):c==='off'?t('dayOff'):c==='tak'?t('takas'):c==='ann'?'Yİ · '+t('annual'):c==='sick'?t('sick'):ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
+  const codeClass=c=>c===''?'kNone':c==='off'?'kOff':c==='tak'?'kTak':c==='ann'?'kAnn':c==='sick'?'kSick':'k'+c[1];
   const mondayOf=d=>addDays(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
   const wslug=n=>slug(n).replace(/[^a-z0-9]/g,'');
   function lineWith(date,name,code,baseLine){
@@ -1129,6 +1132,7 @@ const V=(function(){
     for(let i=1;i<=9;i++){
       f[i]=f[i].split(',').map(x=>x.trim()).filter(Boolean).filter(x=>{ if(x.replace(/\(.*$/,'').trim()===name){ tok=x; return false; } return true; }).join(',');
     }
+    tok=name+(tok.match(/\([^)]*\)/g)||[]).filter(x=>x.replace(/\s/g,'')!=='(T)').join('')+(code==='tak'?'(T)':'');
     if(code&&COL[code]){ const i=COL[code]; f[i]=f[i]?f[i]+','+tok:tok; }
     return f.slice(0,10).join('|');
   }
