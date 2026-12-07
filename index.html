@@ -562,7 +562,7 @@ const V=(function(){
     en:{
       pickTitle:'Select your name', pickSub:'You will only see your own shifts.', back:'Back', change:'Change',
       today:'Today', inProgress:'In progress · ends in {t}', startsIn:'Starts in {t}', finished:'Done for today',
-      next:'Next shift', dayOff:'Day off', takas:'Swap day', annual:'Annual leave', sick:'Sick leave', none:'Not on the roster',
+      next:'Next shift', dayOff:'Day off', weekOff:'Weekly day off', takas:'Swap day', annual:'Annual leave', sick:'Sick leave', none:'Not on the roster',
       nodata:'No roster for this day', nodataBig:'No roster', weekTitle:'Next 7 days', calTitle:'Calendar',
       shifts:'Shifts', hours:'Hours', daysOff:'Days off', leave:'Leave / sick',
       teamTitle:'Working this day', teamOff:'Off',
@@ -607,7 +607,7 @@ const V=(function(){
     tr:{
       pickTitle:'Adını seç', pickSub:'Sadece kendi çalışma saatlerini görürsün.', back:'Geri', change:'Montajcılar',
       today:'Bugün', inProgress:'Devam ediyor · {t} sonra biter', startsIn:'{t} sonra başlıyor', finished:'Bugünlük bitti',
-      next:'Sonraki çalışma saati', dayOff:'İzin', takas:'Takas', annual:'Yıllık izin', sick:'Rapor', none:'Çizelgede yok',
+      next:'Sonraki çalışma saati', dayOff:'İzin', weekOff:'Haftalık izin', takas:'Takas', annual:'Yıllık izin', sick:'Rapor', none:'Çizelgede yok',
       nodata:'Bu gün için çizelge yok', nodataBig:'Çizelge yok', weekTitle:'Önümüzdeki 7 gün', calTitle:'Takvim',
       shifts:'Çalışma', hours:'Saat', daysOff:'İzin günü', leave:'Yıllık / rapor',
       teamTitle:'O gün çalışanlar', teamOff:'İzinli',
@@ -895,7 +895,7 @@ const V=(function(){
     return {start:s, days:[0,1,2,3,4,5,6].map(i=>addDays(s,i))};
   }
   function choiceLabel(c){
-    if(c==='off') return t('dayOff');
+    if(c==='off') return t('weekOff');
     const i=+String(c).slice(1); return (ICO[i]||'')+' '+(SHIFT_LBL[i]||c);
   }
   const validChoice=c=>c==='off'||/^s[0-5]$/.test(c);
@@ -1121,7 +1121,7 @@ const V=(function(){
   const PCODES=['','s0','s1','s2','s3','s4','s5','off','tak','ann','sick'];
   const codeOf=e=>e.kind==='shift'?'s'+e.i:isTak(e)?'tak':e.kind==='off'?'off':e.kind==='annual'?'ann':e.kind==='sick'?'sick':'';
   const codeShort=c=>c===''?'·':c==='off'?'İzin':c==='tak'?'Takas':c==='ann'?'Yıllık':c==='sick'?'Rapor':ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
-  const codeFull=c=>c===''?t('reqNone'):c==='off'?t('dayOff'):c==='tak'?t('takas'):c==='ann'?t('annual'):c==='sick'?t('sick'):ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
+  const codeFull=c=>c===''?t('reqNone'):c==='off'?t('weekOff'):c==='tak'?t('takas'):c==='ann'?t('annual'):c==='sick'?t('sick'):ICO[+c[1]]+' '+SHIFT_LBL[+c[1]];
   const codeClass=c=>c===''?'kNone':c==='off'?'kOff':c==='tak'?'kTak':c==='ann'?'kAnn':c==='sick'?'kSick':'k'+c[1];
   const mondayOf=d=>addDays(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
   const wslug=n=>slug(n).replace(/[^a-z0-9]/g,'');
@@ -1231,7 +1231,9 @@ const V=(function(){
         const c=codeOf(V.entry(d,name)), td=document.createElement('td'), sl=document.createElement('select'); if(sep(d,i)) td.className='wk2';
         if(PRO){ const sp=document.createElement('span'); sp.className='pc ro '+codeClass(c); sp.title=name+' · '+dfmt(d,{weekday:'long',day:'numeric',month:'long'})+' · '+codeFull(c); sp.textContent=MM&&/^s\d$/.test(c)?SHIFT_LBL[+c[1]]:codeShort(c); td.appendChild(sp); tr.appendChild(td); return; }
         sl.className='pc '+codeClass(c); sl.title=name+' · '+dfmt(d,{weekday:'long',day:'numeric',month:'long'});
-        PCODES.forEach(x=>{ const o=document.createElement('option'); o.value=x; o.textContent=MM&&/^s\d$/.test(x)?SHIFT_LBL[+x[1]]:codeShort(x); o.title=codeFull(x); sl.appendChild(o); });
+        PCODES.forEach(x=>{ const o=document.createElement('option'); o.value=x; o.textContent=MM&&/^s\d$/.test(x)?SHIFT_LBL[+x[1]]:codeShort(x); o.title=codeFull(x); if(x==='off'){ o.dataset.s=o.textContent; o.dataset.l=t('weekOff'); } sl.appendChild(o); });
+        const longOff=on=>{ const o=sl.querySelector('option[value="off"]'); if(o) o.textContent=on?o.dataset.l:o.dataset.s; };
+        sl.addEventListener('mousedown',()=>longOff(true)); sl.addEventListener('focus',()=>longOff(true)); sl.addEventListener('blur',()=>longOff(false)); sl.addEventListener('change',()=>longOff(false));
         sl.value=c;
         sl.addEventListener('change',()=>{ patSave({[d]:lineWith(d,name,sl.value)}); });
         td.appendChild(sl); tr.appendChild(td);
