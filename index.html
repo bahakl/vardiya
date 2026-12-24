@@ -947,7 +947,7 @@ const V=(function(){
     if(sv&&same){ const st=patStat&&patStat.items&&patStat.items[w.start+'_'+wslug(worker)]; if(st&&st.reqAt===sv.at) el.textContent+=' · '+(st.state==='approved'?'✅ '+t('stApproved'):'❌ '+t('stRejected')); }
   }
   function renderReq(){
-    const ok=!!(worker&&DBR&&UID&&!$('app').hidden);
+    const ok=!!(worker&&DBR&&UID&&!$('app').hidden&&!isOrtak());
     $('reqBlock').hidden=!ok; if(!ok) return;
     const w=nextWeek(), key=worker+'|'+w.start;
     if(key!==draftKey){ draftKey=key; const sv=savedFor(w); draft=Object.assign({},sv&&sv.days||{}); }
@@ -1336,7 +1336,7 @@ const V=(function(){
     }
   }
   function renderSwaps(){
-    const ok=!!(worker&&DBR&&UID&&!$('app').hidden);
+    const ok=!!(worker&&DBR&&UID&&!$('app').hidden&&!isOrtak());
     $('swapBlock').hidden=!ok; if(!ok) return;
     renderSwapForm();
     const box=$('swMine'); box.innerHTML='';
@@ -1408,6 +1408,7 @@ const V=(function(){
   async function phoneHash(x){ const n=normPhone(x); return n?await sha('vardiya1:'+n):''; }
   const permOk=()=>false, depOk=()=>false;
   const mgrOk=()=>!!(ME&&ME.r==='manager');
+  const isOrtak=()=>!!(ME&&ME.r==='ortak');
   function ensureReqSub(){
     if(reqSub||!DBR||!mgrOk()) return; reqSub=true;
     DBR.collection('requests').onSnapshot(sn=>{ allReq=sn.docs.map(d=>d.data()||{}); renderAdm(); if(PAT&&!PRO) renderPatReqs(); },()=>{ reqSub=false; });
@@ -1476,7 +1477,7 @@ const V=(function(){
   }
   function wOk(n){
     if(!wLoaded) return !!TOKEN;
-    if(ME) return ME.r==='manager'||wslug(ME.w)===wslug(n);
+    if(ME) return ME.r==='manager'||ME.r==='ortak'||wslug(ME.w)===wslug(n);
     return false;
   }
   async function enterWorker(n){

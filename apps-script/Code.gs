@@ -94,7 +94,7 @@ function readCodes_() {
   const v = sh.getDataRange().getDisplayValues(), out = [];
   for (let i = 1; i < v.length; i++) {
     const role = String(v[i][0] || '').trim().toLowerCase(), name = String(v[i][1] || '').trim(), code = normCode_(v[i][2]);
-    if (name && code.length >= 6) out.push({ mgr: role.indexOf('y') === 0, name: name, code: code });
+    if (name && code.length >= 6) out.push({ mgr: role.indexOf('y') === 0, ortak: role.indexOf('o') === 0, name: name, code: code });
   }
   return out;
 }
@@ -109,6 +109,7 @@ function verify_(req) {
   if (code.length >= 6) {
     const hit = readCodes_().filter(function (x) { return x.code === code; })[0];
     if (hit && hit.mgr) return mk('manager', nm || hit.name);
+    if (hit && hit.ortak) return mk('ortak', nm || '');
     if (hit && (!nm || slug_(hit.name) === slug_(nm))) return mk('worker', hit.name);
     rateFail_(); return { ok: false, err: 'bad' };
   }
@@ -137,6 +138,7 @@ function names_(line) {
 }
 function write_(req) {
   const me = auth_(req.token); if (!me) return { ok: false, err: 'auth' };
+  if (me.r === 'ortak') return { ok: false, err: 'deny' };
   const path = String(req.path || ''), data = req.data, parts = path.split('/');
   if (parts.length !== 2 || !data || typeof data !== 'object') return { ok: false, err: 'path' };
   const col = parts[0], id = parts[1], mgr = me.r === 'manager', mine = slug_(me.w);
@@ -387,7 +389,7 @@ function makeCodes() {
   let sh = ss_().getSheetByName(CODE_TAB);
   if (!sh) { sh = ss_().insertSheet(CODE_TAB); sh.appendRow(['Rol', 'Ad', 'Kod']); sh.getRange(1, 1, 1, 3).setFontWeight('bold'); }
   const have = {}; const v = sh.getDataRange().getDisplayValues();
-  for (let i = 1; i < v.length; i++) if (v[i][1]) have[slug_(v[i][1]) + '|' + (String(v[i][0]).toLowerCase().indexOf('y') === 0 ? 'm' : 'w')] = i + 1;
+  for (let i = 1; i < v.length; i++) if (v[i][1]) have[slug_(v[i][1]) + '|' + (String(v[i][0]).toLowerCase().indexOf('y') === 0 ? 'm' : String(v[i][0]).toLowerCase().indexOf('o') === 0 ? 'o' : 'w')] = i + 1;
   const want = readPhones_(WRK_TAB, true).map(function (x) { return ['Çalışan', x.name, 6]; })
     .concat(readPhones_(MGR_TAB, true).map(function (x) { return ['Yönetici', x.name, 10]; }));
   want.forEach(function (w) {
@@ -395,6 +397,9 @@ function makeCodes() {
     if (row) { if (!normCode_(sh.getRange(row, 3).getValue())) sh.getRange(row, 3).setValue(gen(w[2])); }
     else sh.appendRow([w[0], w[1], gen(w[2])]);
   });
+  // shared read-only login (Ortak): any worker's page, no changes
+  const hasOrtak = sh.getDataRange().getDisplayValues().slice(1).some(function (r) { return String(r[0]).trim().toLowerCase().indexOf('o') === 0; });
+  if (!hasOrtak) sh.appendRow(['Ortak', 'Ortak', gen(8)]);
   return 'codes: ' + readCodes_().length;
 }
 
