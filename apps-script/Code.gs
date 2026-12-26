@@ -207,7 +207,7 @@ function readImg_(req) {
   if (!imgs.length || !prompt) return { ok: false, err: 'bad' };
   const parts = [{ text: prompt }];
   imgs.forEach(function (b) { parts.push({ inline_data: { mime_type: 'image/jpeg', data: String(b) } }); });
-  const body = JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } });
+  const body = JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 65536 } });
   const models = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3-flash-preview', 'gemini-pro-latest'];
   let err = 'ai';
   for (let i = 0; i < models.length; i++) {
