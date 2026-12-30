@@ -178,6 +178,7 @@ section{min-width:0}
 .pg tr.me th.nm{color:var(--accent)} .pg tr.me td{box-shadow:inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent)}
 .pg th.past{opacity:.45}
 .pg td.past .pc, .pg td.past select, .pg td.past span{filter:brightness(.55) saturate(.7); opacity:.75}
+#names button.ortak{border-style:dashed}
 .pmode{display:inline-flex; gap:4px; margin-right:8px}
 .pmode .chip{min-width:64px; padding:0 10px}
 .pmode .chip.on{background:var(--accent); color:#fff; border-color:var(--accent)}
@@ -314,6 +315,7 @@ table.pg{border-collapse:separate; border-spacing:2px; width:100%; min-width:560
       <h1 data-i18n="pickTitle"></h1>
       <p data-i18n="pickSub"></p>
     </div>
+    <p class="hint" id="ortakHint" hidden>Ortak: istediğin kişiyi seç (sadece görüntüleme).</p>
     <div class="names" id="names"></div>
     <button type="button" class="chip pick-back" id="pickBack" data-i18n="back" hidden></button>
     <button type="button" class="chip" id="patBtn2" data-i18n="patOpen" hidden></button>
@@ -852,6 +854,9 @@ const V=(function(){
       if(n===worker) b.setAttribute('aria-current','true');
       box.appendChild(b);
     });
+    if(V.WORKERS.length){ const o=document.createElement('button'); o.type='button'; o.className='ortak'; o.textContent='Ortak'; o.dataset.name='Ortak'; box.appendChild(o); }
+    let orNow=false; try{ orNow=isOrtak(); }catch(e){}
+    $('ortakHint').hidden=!orNow;
     $('pickBack').hidden=!worker;
   }
 
@@ -1481,6 +1486,7 @@ const V=(function(){
     return false;
   }
   async function enterWorker(n){
+    if(n==='Ortak'){ if(isOrtak()) return; openWGate(n); return; }
     if(wOk(n)){ setWorker(n); return; }
     if(OPEN){ const r=await doVerify(n,''); if(r.ok){ setWorker(n); return; } }
     openWGate(n);
@@ -1493,6 +1499,10 @@ const V=(function(){
     const msg=$('wgMsg'); msg.textContent=t('wgWait');
     const r=await doVerify(wFor,$('wPhone').value);
     if(!r.ok){ msg.textContent=r.err==='net'?t('wgNet'):t('wgBad'); return; }
+    if(wFor==='Ortak'){
+      if(r.r!=='ortak'){ msg.textContent=t('wgBad'); return; }
+      msg.textContent=''; $('wGate').hidden=true; show('picker'); renderPicker(); window.scrollTo(0,0); return;
+    }
     msg.textContent=''; $('wGate').hidden=true; setWorker(wFor);
   }
   function wRecheck(){
