@@ -326,7 +326,7 @@ table.pg{border-collapse:separate; border-spacing:2px; width:100%; min-width:560
 
   <section id="app" hidden>
     <header class="top">
-      <div class="who"><h1 id="who"></h1></div>
+      <div class="who"><h1 id="who"></h1><span class="eyebrow" id="viewOnly" hidden>Sadece görüntüleme</span></div>
       <div class="tools">
         <button type="button" class="chip" id="langBtn" hidden></button>
         <button type="button" class="chip" id="teamBtn" data-i18n="teamOpen"></button>
@@ -881,7 +881,7 @@ const V=(function(){
     renderStatic();
     if(!worker){ show('picker'); renderPicker(); return; }
     show('app');
-    $('who').textContent=worker;
+    $('who').textContent=worker; try{ $('viewOnly').hidden=canEdit(); }catch(e){}
     ensureMonth();
     if(!sel||sel.slice(0,7)!==calMonth) sel=dayInMonth();
     let dn=document.getElementById('dbgNote'); if(!dn){ dn=document.createElement('p'); dn.id='dbgNote'; dn.className='hint'; document.querySelector('.wrap').appendChild(dn); }
@@ -960,7 +960,7 @@ const V=(function(){
     if(sv&&same){ const st=patStat&&patStat.items&&patStat.items[w.start+'_'+wslug(worker)]; if(st&&st.reqAt===sv.at) el.textContent+=' · '+(st.state==='approved'?'✅ '+t('stApproved'):'❌ '+t('stRejected')); }
   }
   function renderReq(){
-    const ok=!!(worker&&DBR&&UID&&!$('app').hidden&&!isOrtak());
+    const ok=!!(worker&&DBR&&UID&&!$('app').hidden&&canEdit());
     $('reqBlock').hidden=!ok; if(!ok) return;
     const w=nextWeek(), key=worker+'|'+w.start;
     if(key!==draftKey){ draftKey=key; const sv=savedFor(w); draft=Object.assign({},sv&&sv.days||{}); }
@@ -1350,7 +1350,7 @@ const V=(function(){
     }
   }
   function renderSwaps(){
-    const ok=!!(worker&&DBR&&UID&&!$('app').hidden&&!isOrtak());
+    const ok=!!(worker&&DBR&&UID&&!$('app').hidden&&canEdit());
     $('swapBlock').hidden=!ok; if(!ok) return;
     renderSwapForm();
     const box=$('swMine'); box.innerHTML='';
@@ -1423,6 +1423,7 @@ const V=(function(){
   const permOk=()=>false, depOk=()=>false;
   const mgrOk=()=>!!(ME&&ME.r==='manager');
   const isOrtak=()=>!!(ME&&ME.r==='ortak');
+  const canEdit=()=>!!(ME&&worker&&(ME.r==='manager'||(ME.r!=='ortak'&&wslug(ME.w)===wslug(worker))));
   function ensureReqSub(){
     if(reqSub||!DBR||!mgrOk()) return; reqSub=true;
     DBR.collection('requests').onSnapshot(sn=>{ allReq=sn.docs.map(d=>d.data()||{}); renderAdm(); if(PAT&&!PRO) renderPatReqs(); },()=>{ reqSub=false; });
@@ -1491,7 +1492,7 @@ const V=(function(){
   }
   function wOk(n){
     if(!wLoaded) return !!TOKEN;
-    if(ME) return ME.r==='manager'||ME.r==='ortak'||wslug(ME.w)===wslug(n);
+    if(ME) return true;
     return false;
   }
   async function enterWorker(n){
