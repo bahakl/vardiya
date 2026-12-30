@@ -85,10 +85,10 @@ section{min-width:0}
 .eyebrow{font-size:11px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--muted)}
 
 /* top bar */
-.top{display:flex; justify-content:space-between; align-items:flex-end; gap:12px}
+.top{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px}
 .who{min-width:0; display:grid; gap:2px}
-.who h1{font:600 38px/1 var(--display); letter-spacing:.005em; overflow-wrap:anywhere}
-.tools{display:flex; gap:8px; flex:none}
+.who h1{font:600 38px/1 var(--display); letter-spacing:.005em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tools{display:flex; gap:8px; flex:none; flex-wrap:wrap}
 .chip{
   min-height:36px; padding:0 14px; border:1px solid var(--line); border-radius:var(--r);
   background:var(--surface); font-size:13px; font-weight:600;
@@ -323,7 +323,7 @@ table.pg{border-collapse:separate; border-spacing:2px; width:100%; min-width:560
 
   <section id="app" hidden>
     <header class="top">
-      <div class="who"><span class="eyebrow">Çalışma saatleri</span><h1 id="who"></h1></div>
+      <div class="who"><h1 id="who"></h1></div>
       <div class="tools">
         <button type="button" class="chip" id="langBtn" hidden></button>
         <button type="button" class="chip" id="teamBtn" data-i18n="teamOpen"></button>
