@@ -179,6 +179,9 @@ section{min-width:0}
 .pg th.past{opacity:.45}
 .pg td.past .pc, .pg td.past select, .pg td.past span{filter:brightness(.55) saturate(.7); opacity:.75}
 #names button.ortak{border-style:dashed}
+.log-list{display:grid; gap:4px; max-height:320px; overflow:auto; font-size:13px}
+.log-row{padding:6px 8px; border-radius:6px; background:var(--surface)}
+.pg td.chg{position:relative} .pg td.chg::after{content:''; position:absolute; top:3px; right:3px; width:6px; height:6px; border-radius:50%; background:#F5C542}
 .pmode{display:inline-flex; gap:4px; margin-right:8px}
 .pmode .chip{min-width:64px; padding:0 10px}
 .pmode .chip.on{background:var(--accent); color:#fff; border-color:var(--accent)}
@@ -460,6 +463,11 @@ table.pg{border-collapse:separate; border-spacing:2px; width:100%; min-width:560
         </div>
       </div>
       <div class="up-row"><button type="button" class="chip" id="upUndo" data-i18n="upUndo"></button></div>
+    </div>
+    <div id="logBox" class="block" hidden>
+      <h2>Son değişiklikler</h2>
+      <p class="hint">Kim, hangi günü, kimin için değiştirdi. Tam liste tablodaki "Değişiklikler" sekmesinde.</p>
+      <div id="logList" class="log-list"></div>
     </div>
     <div id="depBox" class="block" hidden>
       <h2 data-i18n="depTitle"></h2>
@@ -1246,6 +1254,7 @@ const V=(function(){
         const c=codeOf(V.entry(d,name)), td=document.createElement('td'), sl=document.createElement('select'); td.className=(sep(d,i)?'wk2':'')+(d<today?' past':'');
         if(PRO){ const sp=document.createElement('span'); sp.className='pc ro '+codeClass(c); sp.title=name+' · '+dfmt(d,{weekday:'long',day:'numeric',month:'long'})+' · '+codeFull(c); sp.textContent=MM&&/^s\d$/.test(c)?SHIFT_LBL[+c[1]]:codeShort(c); td.appendChild(sp); tr.appendChild(td); return; }
         sl.className='pc '+codeClass(c); sl.title=name+' · '+dfmt(d,{weekday:'long',day:'numeric',month:'long'});
+        { const lc=lastChange(d,name); if(lc){ td.classList.add('chg'); sl.title+=' · Son: '+lc.w+' ('+lc.h+'), '+new Date(lc.t).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); } }
         PCODES.forEach(x=>{ const o=document.createElement('option'); o.value=x; o.textContent=MM&&/^s\d$/.test(x)?SHIFT_LBL[+x[1]]:codeShort(x); o.title=codeFull(x); if(x==='off'){ o.dataset.s=o.textContent; o.dataset.l=t('weekOff'); } sl.appendChild(o); });
         const longOff=on=>{ const o=sl.querySelector('option[value="off"]'); if(o) o.textContent=on?o.dataset.l:o.dataset.s; };
         sl.addEventListener('mousedown',()=>longOff(true)); sl.addEventListener('focus',()=>longOff(true)); sl.addEventListener('blur',()=>longOff(false)); sl.addEventListener('change',()=>longOff(false));
@@ -1255,7 +1264,7 @@ const V=(function(){
       });
       tb.appendChild(tr);
     });
-    if(!PRO){ renderPatReqs(); renderDeps(); }
+    if(!PRO){ renderPatReqs(); renderDeps(); } renderLog();
   }
   function renderStaticLite(){
     document.querySelectorAll('#patBlock [data-i18n]').forEach(el=>{el.textContent=t(el.dataset.i18n);});
@@ -1552,6 +1561,18 @@ const V=(function(){
     try{ await DBR.doc('patron/deputies').set(patDeps); }catch(e){}
   }
   function openPat(){ PAT=true; PRO=false; patWeek=null; renderPat(); window.scrollTo(0,0); }
+  let audit=[];
+  function lastChange(d,name){ const s=wslug(name); return audit.find(e=>e.d===d&&wslug(e.n)===s); }
+  function renderLog(){
+    const box=$('logBox'); box.hidden=!(PAT&&!PRO&&audit.length); if(box.hidden) return;
+    const L=$('logList'); L.innerHTML='';
+    audit.slice(0,40).forEach(e=>{
+      const r=document.createElement('div'); r.className='log-row';
+      const tm=new Date(e.t).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+      r.textContent=tm+' · '+e.w+' ('+e.h+') · '+dfmt(e.d,{day:'numeric',month:'short'})+' '+e.n+': '+e.o+' → '+e.c;
+      L.appendChild(r);
+    });
+  }
   function openTeam(){ PAT=true; PRO=true; patWeek=null; renderPat(); window.scrollTo(0,0); }
   function closePat(){ PAT=false; PRO=false; $('patBlock').classList.remove('ro'); document.querySelector('.wrap').classList.remove('pat'); $('patBlock').hidden=true; renderApp(); window.scrollTo(0,0); }
   async function initCaps(){
@@ -1559,6 +1580,7 @@ const V=(function(){
     DBR.doc('roster/current').onSnapshot(s=>{cur=s.exists?s.data():null; applyRoster();});
     DBR.doc('patron/overlay').onSnapshot(s=>{patOver=s.exists?s.data():null; applyRoster();});
     ensureSwapSub();
+    DBR.doc('audit/log').onSnapshot(s=>{ audit=s.exists?(s.data().items||[]):[]; if(PAT&&!PRO){ renderLog(); renderPat(); } });
     DBR.doc('patron/status').onSnapshot(s=>{patStat=s.exists?s.data():null; if(PAT&&!PRO) renderPatReqs(); else renderReq();});
     setUid();
     if(!TOKEN) wLoaded=true;

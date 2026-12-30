@@ -108,7 +108,7 @@ function verify_(req) {
   const mk = function (r, w) { return { ok: true, r: r, w: w, token: sign_({ r: r, w: w, exp: Date.now() + TOKEN_DAYS * 864e5 }) }; };
   if (code.length >= 6) {
     const hit = readCodes_().filter(function (x) { return x.code === code; })[0];
-    if (hit && hit.mgr) return mk('manager', nm || hit.name);
+    if (hit && hit.mgr) return mk('manager', hit.name);
     if (hit && hit.ortak) return mk('ortak', nm || '');
     if (hit && (!nm || slug_(hit.name) === slug_(nm))) return mk('worker', hit.name);
     rateFail_(); return { ok: false, err: 'bad' };
@@ -127,6 +127,7 @@ function snap_(req) {
     const col = p.split('/')[0];
     let ok = col === 'roster' || col === 'patron' || col === 'swaps';
     if (col === 'requests') ok = me.r === 'manager' || p === 'requests/w' + slug_(me.w);
+    if (col === 'audit') ok = me.r === 'manager';
     if (ok) { try { docs[p] = JSON.parse(L.map[p].json); } catch (e) {} }
   });
   return { ok: true, me: { r: me.r, w: me.w }, docs: docs };
@@ -175,7 +176,14 @@ function write_(req) {
     }
   } else return { ok: false, err: 'deny' };
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let before = null; if (path === 'patron/overlay') before = effRows_(cur);
   try { dbSet_(path, data); } finally { lock.releaseLock(); }
+  if (before) {
+    const after = effRows_(data), ds = {}, pairs = [];
+    Object.keys(before).concat(Object.keys(after)).forEach(function (d) { ds[d] = 1; });
+    Object.keys(ds).forEach(function (d) { if (before[d] !== after[d]) pairs.push([d, before[d], after[d]]); });
+    try { logChanges_(me.w, mgr ? 'Yönetici' : 'Değişim', pairs); } catch (e) {}
+  }
   return { ok: true };
 }
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -242,6 +250,7 @@ function applyRoster_(req) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || p.length !== 10 || p[0] !== d) return { ok: false, err: 'bad' };
     parsed[d] = p.slice(1, 10).map(function (x, k) { return cellText_(k, x.slice(0, 300)); });
   }
+  const me = isMgr_(req), beforeAll = effRows_(dbGet_('patron/overlay'));
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     const ss = ss_(), sh = rosterSheet_(); if (!sh) return { ok: false, err: 'nosheet' };
@@ -281,6 +290,7 @@ function applyRoster_(req) {
     if (ov && ov.rows) { let ch = false; dates.forEach(function (d) { if (d in ov.rows) { delete ov.rows[d]; ch = true; } }); if (ch) dbSet_('patron/overlay', ov); }
   } finally { lock.releaseLock(); }
   const n = syncRoster_();
+  try { const after = effRows_(dbGet_('patron/overlay')); logChanges_(me && me.w, 'Fotoğraf', dates.map(function (d) { return [d, beforeAll[d], after[d]]; })); } catch (e) {}
   return { ok: true, written: dates.length, days: n };
 }
 function undoRoster_(req) {
@@ -297,6 +307,47 @@ function undoRoster_(req) {
   } finally { lock.releaseLock(); }
   syncRoster_();
   return { ok: true };
+}
+
+/* ---------- change log: who changed which cell ---------- */
+const LOG_TAB = 'Değişiklikler';
+const SLOT_LBL = ['00-08', '08-16', '9-17', '11-19', '14-22', '16-24', 'İzin', 'Yıllık', 'Rapor'];
+function lineMap_(line) {
+  const f = String(line || '').split('|'), m = {};
+  for (let i = 1; i <= 9; i++) String(f[i] || '').split(',').forEach(function (x) {
+    x = x.trim(); if (!x) return;
+    const nm = x.replace(/\(.*$/, '').trim(), tak = i === 7 && /\(\s*T\s*\)/.test(x);
+    m[slug_(nm)] = { n: nm, c: tak ? 'Takas' : SLOT_LBL[i - 1] };
+  });
+  return m;
+}
+function logChanges_(who, how, pairs) {
+  const now = new Date(), at = now.toISOString(), out = [];
+  pairs.forEach(function (p) {
+    const a = lineMap_(p[1]), b = lineMap_(p[2]), ks = {};
+    Object.keys(a).concat(Object.keys(b)).forEach(function (k) { ks[k] = 1; });
+    Object.keys(ks).forEach(function (k) {
+      const o = a[k] ? a[k].c : '—', c = b[k] ? b[k].c : '—';
+      if (o !== c) out.push({ t: at, w: who || '?', h: how, d: p[0], n: (b[k] || a[k]).n, o: o, c: c });
+    });
+  });
+  if (!out.length) return;
+  try {
+    const ss = ss_(); let sh = ss.getSheetByName(LOG_TAB);
+    if (!sh) { sh = ss.insertSheet(LOG_TAB); sh.appendRow(['Zaman', 'Kim', 'Nasıl', 'Tarih', 'Kişi', 'Eski', 'Yeni']); sh.getRange(1, 1, 1, 7).setFontWeight('bold'); sh.setFrozenRows(1); }
+    const ts = Utilities.formatDate(now, TZ, 'dd.MM.yyyy HH:mm');
+    sh.getRange(sh.getLastRow() + 1, 1, out.length, 7).setValues(out.map(function (e) {
+      return [ts, e.w, e.h, e.d.slice(8) + '.' + e.d.slice(5, 7) + '.' + e.d.slice(0, 4), e.n, e.o, e.c];
+    }));
+  } catch (e) {}
+  const prev = (dbGet_('audit/log') || {}).items || [];
+  dbSet_('audit/log', { items: out.concat(prev).slice(0, 400) });
+}
+function effRows_(ov) {
+  const base = (dbGet_('roster/current') || {}).rows || {}, o = (ov && ov.rows) || {}, r = {};
+  Object.keys(base).forEach(function (k) { r[k] = base[k]; });
+  Object.keys(o).forEach(function (k) { r[k] = o[k]; });
+  return r;
 }
 
 /* ---------- hourly sync ---------- */
